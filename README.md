@@ -86,7 +86,7 @@ To use it from your phone, keep earshot bound to localhost and put it on your ta
 | Bluesky | nothing | Public search API, one search per keyword. |
 | Hacker News | nothing | Algolia search over stories and comments. |
 | Reddit | nothing, or approved API credentials | Without credentials, it reads the newest posts of your watched subreddits from [Arctic Shift](https://github.com/ArthurHeitmann/arctic_shift), a free community archive that stays within minutes of Reddit, and keeps posts containing one of your `hints`. It spaces its requests and backs off when asked, because one volunteer runs the archive. With credentials (`EARSHOT_REDDIT_CLIENT_ID`/`_SECRET`), it uses Reddit's own API and also searches sitewide. Since November 2025, Reddit's [Responsible Builder Policy](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) requires approval before any API use. |
-| YouTube | `EARSHOT_YOUTUBE_API_KEY` | Finds recent videos for each query and reads their newest comments. A search costs 100 of the 10,000 daily quota units, so keep a few queries at `every_minutes = 360`. |
+| YouTube | `EARSHOT_YOUTUBE_API_KEY` (free, from the Google Cloud console with the YouTube Data API v3 enabled) | Finds videos from the last 90 days for each query and reads their comments from the last week. Quote phrases (`"ring fit adventure"`): YouTube search is loose. A search costs 100 of the 10,000 daily quota units, so keep a few queries at `every_minutes = 360`. |
 
 **Paste a thread** on the dashboard takes any link plus the post's text and sends it straight to drafting. Use it for
 Discord, forums, or a Reddit thread outside your watched subreddits.
