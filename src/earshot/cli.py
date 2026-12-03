@@ -1,5 +1,6 @@
 """earshot's command line.
 
+  earshot demo               the dashboard with made-up matches: see it before setting anything up
   earshot serve              the dashboard, the listener and the drafter, all in one process
   earshot poll               check every source once now, score what is new, and print the strong matches
   earshot draft <profile> <id>   draft one match now (prints the JSON)
@@ -42,6 +43,11 @@ def cmd_serve(args) -> None:
     engine.start()
     print(f"earshot on http://{cfg.host}:{cfg.port}  ({', '.join(p.name for p in cfg.profiles)})", flush=True)
     uvicorn.run(create_app(engine), host=cfg.host, port=cfg.port, log_level="warning")
+
+
+def cmd_demo(args) -> None:
+    from earshot import demo
+    demo.run(port=args.port)
 
 
 def cmd_poll(args) -> None:
@@ -109,6 +115,7 @@ def main(argv=None) -> None:
     ap.add_argument("--config", default="earshot.toml")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("serve").set_defaults(fn=cmd_serve)
+    p = sub.add_parser("demo"); p.add_argument("--port", type=int, default=8771); p.set_defaults(fn=cmd_demo)
     p = sub.add_parser("poll"); p.add_argument("--no-score", action="store_true"); p.add_argument("--top", type=int, default=15); p.set_defaults(fn=cmd_poll)
     p = sub.add_parser("draft"); p.add_argument("profile"); p.add_argument("id"); p.set_defaults(fn=cmd_draft)
     p = sub.add_parser("launchd"); p.add_argument("action", choices=["install", "uninstall"]); p.set_defaults(fn=cmd_launchd)

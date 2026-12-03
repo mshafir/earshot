@@ -160,3 +160,12 @@ def test_reddit_falls_back_to_arctic_shift():
     assert set(seen) - {"slow"} == {"arctic-shift.photon-reddit.com"}
     assert src.listing_errors and "r/broken" in src.listing_errors[0]
     assert RedditSource(subreddits=[]).missing()
+
+
+def test_demo_seeds(tmp_path, profile):
+    from earshot import demo
+    store = Store(tmp_path / "db.sqlite")
+    demo.seed(store, profile)
+    ready = store.list(profile.slug, ["ready"])
+    assert len(ready) == 3 and all(m["draft"] for m in ready)
+    assert store.list(profile.slug, ["low"])[0]["draft"] is None

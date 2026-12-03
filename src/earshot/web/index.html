@@ -125,7 +125,7 @@ function card(m) {
     </div>
     ${m.context ? `<div class="why">${esc(m.context)}</div>` : ""}
     ${m.title ? `<div class="title">${esc(m.title)}</div>` : ""}
-    ${m.text ? `<div class="text">${esc(m.text)}</div><button class="more" data-act="more">more</button>` : ""}
+    ${m.text ? `<div class="text">${esc(m.text)}</div>${m.text.length > 400 || m.text.split("\n").length > 6 ? `<button class="more" data-act="more">more</button>` : ""}` : ""}
     ${m.score_reason ? `<div class="why">${esc(m.score_reason)}${m.angle ? " — " + esc(m.angle) : ""}</div>` : ""}
     ${m.error ? `<div class="err">${esc(m.error)}</div>` : ""}
     ${draft}

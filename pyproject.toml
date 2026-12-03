@@ -1,7 +1,9 @@
 [project]
 name = "earshot"
 version = "0.1.0"
-description = "Hear where people talk about the thing you make, and get a reply and a clip ready to post yourself."
+description = "Find conversations where your product would help; Claude drafts a reply and a clip in your repo, and you post."
+keywords = ["social-listening", "claude", "claude-code", "reddit", "bluesky", "indie", "marketing"]
+authors = [{ name = "Michael Shafir" }]
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -12,6 +14,9 @@ dependencies = [
   "fastapi>=0.110",
   "uvicorn>=0.29",
 ]
+
+[project.urls]
+Homepage = "https://github.com/mshafir/earshot"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

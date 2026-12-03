@@ -1,0 +1,8 @@
+{
+  "vocabulary": ["focus-session", "break", "stats", "widget", "watch"],
+  "sources": [
+    {"id": "widget-start", "file": "media/widget-start.mp4", "start": 1.2, "seconds": 3.0, "caption": "Start from the home screen", "tags": ["widget", "focus-session"]},
+    {"id": "watch-break", "file": "media/watch.mp4", "start": 4.0, "seconds": 2.5, "caption": "Breaks on your wrist", "tags": ["watch", "break"]}
+  ],
+  "clips": []
+}
