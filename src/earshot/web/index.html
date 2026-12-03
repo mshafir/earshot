@@ -79,6 +79,9 @@ footer .err { font-size: 12px; }
 <script>
 const VIEWS = [["inbox", "Inbox"], ["maybe", "Maybe"], ["done", "Done"], ["errors", "Errors"], ["filtered", "Filtered"]];
 const $ = (s) => document.querySelector(s);
+// Every URL is relative to where the dashboard is served, so it works at / or under a path such as /earshot/.
+const BASE = location.pathname.endsWith("/") ? location.pathname : location.pathname + "/";
+const url = (p) => BASE + p.replace(/^\//, "");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 let state = { profiles: [] }, view = store.get("view", "inbox"), profile = store.get("profile", null), items = [];
@@ -90,7 +93,7 @@ function ago(iso) {
   return s < 3600 ? `${Math.max(1, Math.round(s / 60))}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`;
 }
 async function api(path, body) {
-  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const r = await fetch(url(path), body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || r.statusText); }
   return r.json();
 }
@@ -103,8 +106,8 @@ function renderTabs() {
 
 function card(m) {
   const d = m.draft_json || {}, fresh = m.status === "ready" && !seen.has(m.id);
-  const clip = m.clip_status === "ready" ? `<video src="${esc(m.clip_url)}" controls playsinline preload="metadata"></video>
-      <div class="actions"><a class="btn" href="${esc(m.clip_url)}" download>Save clip</a></div>`
+  const clip = m.clip_status === "ready" ? `<video src="${esc(url(m.clip_url))}" controls playsinline preload="metadata"></video>
+      <div class="actions"><a class="btn" href="${esc(url(m.clip_url))}" download>Save clip</a></div>`
     : m.clip_status === "queued" || m.clip_status === "making" ? `<div class="why">Making the clip… (${esc(m.clip_status)})</div>`
     : m.clip_status === "error" ? `<div class="err">Clip failed: ${esc(m.clip_error)}</div>` : "";
   const req = m.clip_request ? `<span class="chip" title="suggested clip">🎬 ${esc(m.clip_request.tags.join(", "))} · ${esc(m.clip_request.aspect)} · ${m.clip_request.seconds}s${m.clip_request.caption ? ` · “${esc(m.clip_request.caption)}”` : ""}</span>` : "";

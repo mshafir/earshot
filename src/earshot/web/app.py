@@ -50,7 +50,7 @@ def create_app(engine: Engine) -> FastAPI:
         m["draft_json"] = loads(m.get("draft_json"))
         m["clip_request"] = loads(m.get("clip_request"))
         if m.get("clip_path"):
-            m["clip_url"] = f"/clips/{m['profile']}/{m['clip_path']}"
+            m["clip_url"] = f"clips/{m['profile']}/{m['clip_path']}"  # relative: the dashboard may sit under a path
         return m
 
     @app.get("/", response_class=HTMLResponse)
