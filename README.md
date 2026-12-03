@@ -51,10 +51,10 @@ To reach the dashboard from your phone, keep it bound to localhost and put it on
 | Bluesky | nothing | Public search API. |
 | Hacker News | nothing | Algolia search. |
 | YouTube | `EARSHOT_YOUTUBE_API_KEY` | Finds recent videos for each query, then reads their newest comments. A search costs 100 of the 10,000 daily quota units, so keep a few queries at `every_minutes = 360`. |
-| Reddit | `EARSHOT_REDDIT_CLIENT_ID`, `EARSHOT_REDDIT_CLIENT_SECRET` | Searches sitewide for each query and reads the newest posts of the watched subreddits. Since November 2025, Reddit's [Responsible Builder Policy](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) requires approval before any API use. Until you have it, use **Paste a thread** on the dashboard. |
+| Reddit | nothing, or `EARSHOT_REDDIT_CLIENT_ID` + `EARSHOT_REDDIT_CLIENT_SECRET` | Since November 2025, Reddit's [Responsible Builder Policy](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) requires approval before any API use. Without credentials, earshot reads the watched subreddits' newest posts from [Arctic Shift](https://github.com/ArthurHeitmann/arctic_shift), a free community archive that stays within minutes of Reddit. It spaces its requests and backs off when asked, because the archive is run by one volunteer. There's no sitewide search, so list the subreddits you care about. With approved credentials it uses Reddit's own API and also searches sitewide for each query. |
 
-**Paste a thread** takes any link plus the post's text and sends it straight to drafting. This works for Reddit, Discord,
-forums or anywhere else you read yourself.
+**Paste a thread** takes any link plus the post's text and sends it straight to drafting. This works for anywhere you
+read yourself: Discord, forums, or a Reddit thread outside your watched subreddits.
 
 ## The product side: a profile and a skill
 

@@ -129,3 +129,34 @@ def test_engine_scores_and_drafts(tmp_path, profile, monkeypatch):
     assert row["status"] == "ready" and row["draft"] == "Try this"
     assert json.loads(row["clip_request"])["tags"] == ["widget"]
     assert captured["title"].startswith("Looking for")
+
+
+def test_reddit_falls_back_to_arctic_shift():
+    seen = []
+    now = datetime.now(timezone.utc).timestamp()
+
+    def handler(req: httpx.Request):
+        seen.append(req.url.host)
+        sub = req.url.params["subreddit"]
+        if sub == "broken":
+            return httpx.Response(500)
+        if sub == "slow" and seen.count("slow") < 2:
+            seen.append("slow")
+            return httpx.Response(422, json={"data": None, "error": "Timeout. Maybe slow down a bit"})
+        rows = [{"subreddit": sub, "id": "abc", "title": "any fun workout game?", "selftext": "on iphone",
+                 "created_utc": now, "author": "u", "score": 2},
+                {"subreddit": sub, "title": "gone", "selftext": "[removed]", "permalink": f"/r/{sub}/2", "created_utc": now}]
+        return httpx.Response(200, json={"data": rows})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    src = RedditSource(subreddits=["fitness", "broken", "slow"])
+    src.backoff = (0, 0)
+    assert src.missing() is None and not src.official
+    assert src.fetch("q", client=client) == []          # no sitewide search without credentials
+    out = src.fetch_listing(client=client, hints=["game"])
+    assert [m.community for m in out] == ["r/fitness", "r/slow"]
+    assert out[0].url == "https://www.reddit.com/r/fitness/comments/abc/"
+    assert seen.count("slow") == 2  # turned away once, then retried
+    assert set(seen) - {"slow"} == {"arctic-shift.photon-reddit.com"}
+    assert src.listing_errors and "r/broken" in src.listing_errors[0]
+    assert RedditSource(subreddits=[]).missing()

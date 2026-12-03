@@ -81,6 +81,7 @@ class Engine:
                 for m in src.fetch_listing(since=since, hints=profile.hints):
                     if self.store.add(profile.slug, m, "scoring"):
                         new += 1
+                errors += getattr(src, "listing_errors", [])
             except Exception as e:
                 errors.append(f"listing: {e}")
                 log.warning("%s %s listing failed: %s", profile.slug, name, e)
