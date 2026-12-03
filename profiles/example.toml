@@ -1,0 +1,50 @@
+# An example profile. A real one usually lives in the product's own repo, next to the
+# Claude Code skill that drafts replies and cuts clips (see README: "The product side").
+
+[profile]
+name = "Pebble Timer"
+repo = "~/workspace/pebble-timer"   # claude -p runs here, so the skill and the clip folder are found
+skill = "promo-reply"               # .claude/skills/promo-reply/SKILL.md in that repo
+clip_dir = "promo/clips"            # where finished clips live, relative to repo
+clip_tags = ["focus-session", "break", "stats", "widget", "watch"]
+threshold = 7                       # fit score (0-10) at which a draft is made automatically
+notify_threshold = 8                # and at which you're notified
+max_age_days = 7
+about = """
+Pebble Timer is a free pomodoro timer for iPhone and Apple Watch with a home-screen widget. No account, no ads.
+"""
+good_thread = """
+Someone asking for a focus or pomodoro app on iPhone, or saying they can't concentrate and want a simple timer.
+"""
+bad_thread = """
+Developers promoting their own app, deal or giveaway posts, Android-only questions, subreddits that ban self-promotion.
+"""
+voice = """
+Help first. Mention Pebble Timer only when it fits, always saying "I made this". No marketing words, one link at most.
+"""
+[profile.links]
+site = "https://example.com"
+
+[keywords]
+hints = ["timer", "focus", "pomodoro", "app"]
+include = ["pomodoro app", "focus timer iphone", "can't focus studying app"]
+exclude = ["giveaway", "promo code", "hiring"]
+
+[sources.reddit]
+enabled = true
+sitewide = true
+subreddits = ["productivity", "GetStudying"]
+every_minutes = 15
+
+[sources.bluesky]
+enabled = true
+every_minutes = 15
+
+[sources.hackernews]
+enabled = false
+
+[sources.youtube]
+enabled = false
+every_minutes = 360
+queries = ["pomodoro app review"]
+comments_per_video = 20

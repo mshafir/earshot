@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>earshot</title>
+<style>
+:root {
+  --bg: #f6f5f1; --card: #ffffff; --ink: #1d1c1a; --ink2: #5f5c55; --line: #e3e0d8;
+  --accent: #1f7a5a; --accent-ink: #ffffff; --warn: #9a5b00; --warn-bg: #fff4e0; --bad: #a3322a;
+  --chip: #efece4; --hi: #e5f4ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121412; --card: #1b1e1b; --ink: #ecebe6; --ink2: #a3a29b; --line: #2d312d;
+    --accent: #3dbb8a; --accent-ink: #0b1210; --warn: #f0b552; --warn-bg: #2e2412; --bad: #f07a6f;
+    --chip: #262a26; --hi: #18302a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 10px 16px; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: 860px; margin: 0 auto; }
+h1 { font-size: 18px; margin: 0 8px 0 0; letter-spacing: .02em; }
+select, button, textarea, input { font: inherit; color: inherit; }
+select, .btn { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.btn:hover { border-color: var(--ink2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: default; }
+.tabs { display: flex; gap: 4px; max-width: 860px; margin: 8px auto 0; overflow-x: auto; }
+.tab { border: 0; background: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--ink2); white-space: nowrap; }
+.tab.on { background: var(--chip); color: var(--ink); font-weight: 600; }
+.spacer { flex: 1; }
+main { display: block; } main { max-width: 860px; margin: 0 auto; padding: 12px 16px 80px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.card.new { box-shadow: 0 0 0 2px var(--accent); }
+.meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink2); }
+.chip { background: var(--chip); border-radius: 999px; padding: 2px 8px; }
+.score { font-weight: 700; color: var(--ink); background: var(--hi); }
+.title { font-weight: 650; margin: 8px 0 4px; overflow-wrap: anywhere; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); max-height: 9.5em; overflow: hidden; position: relative; }
+.text.open { max-height: none; }
+.more { background: none; border: 0; color: var(--accent); padding: 0; cursor: pointer; font-size: 13px; }
+.why { font-size: 13px; color: var(--ink2); margin: 8px 0; }
+.note { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; }
+.err { color: var(--bad); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+textarea { width: 100%; min-height: 110px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--bg); resize: vertical; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+video { width: 100%; max-height: 420px; border-radius: 8px; background: #000; margin-top: 8px; }
+.empty { text-align: center; color: var(--ink2); padding: 48px 0; }
+footer { font-size: 12px; color: var(--ink2); max-width: 860px; margin: 0 auto; padding: 0 16px 24px; }
+footer .err { font-size: 12px; }
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>earshot</h1>
+    <select id="profile" aria-label="Profile"></select>
+    <span class="spacer"></span>
+    <button class="btn" id="add">Paste a thread</button>
+    <button class="btn" id="notif">Notifications</button>
+    <button class="btn" id="poll">Check now</button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <form id="manual" class="card" hidden>
+    <div class="why">Paste a thread you found yourself. It skips scoring and goes straight to a draft.</div>
+    <input name="url" placeholder="Link to the thread" required style="width:100%;margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">
+    <input name="title" placeholder="Title (optional)" style="width:100%;margin:0 0 6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">
+    <textarea name="text" placeholder="The post (and any comment you're answering)" required></textarea>
+    <div class="actions"><button class="btn primary">Draft a reply</button><button class="btn" type="button" id="manual-cancel">Cancel</button></div>
+  </form>
+  <div id="list"></div>
+</main>
+<footer id="sources"></footer>
+<div class="toast" id="toast"></div>
+<script>
+const VIEWS = [["inbox", "Inbox"], ["maybe", "Maybe"], ["done", "Done"], ["errors", "Errors"], ["filtered", "Filtered"]];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let state = { profiles: [] }, view = store.get("view", "inbox"), profile = store.get("profile", null), items = [];
+let seen = new Set(store.get("seen", []));
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1600); }
+function ago(iso) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  return s < 3600 ? `${Math.max(1, Math.round(s / 60))}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`;
+}
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || r.statusText); }
+  return r.json();
+}
+
+function renderTabs() {
+  const p = state.profiles.find((x) => x.slug === profile), c = p?.counts || {};
+  const n = { inbox: (c.ready || 0) + (c.drafting || 0), maybe: c.low || 0, done: (c.posted || 0) + (c.skipped || 0), errors: c.error || 0, filtered: (c.filtered || 0) + (c.scoring || 0) };
+  $("#tabs").innerHTML = VIEWS.map(([k, label]) => `<button class="tab ${k === view ? "on" : ""}" data-view="${k}">${label} ${n[k] ? `<span class="chip">${n[k]}</span>` : ""}</button>`).join("");
+}
+
+function card(m) {
+  const d = m.draft_json || {}, fresh = m.status === "ready" && !seen.has(m.id);
+  const clip = m.clip_status === "ready" ? `<video src="${esc(m.clip_url)}" controls playsinline preload="metadata"></video>
+      <div class="actions"><a class="btn" href="${esc(m.clip_url)}" download>Save clip</a></div>`
+    : m.clip_status === "queued" || m.clip_status === "making" ? `<div class="why">Making the clip… (${esc(m.clip_status)})</div>`
+    : m.clip_status === "error" ? `<div class="err">Clip failed: ${esc(m.clip_error)}</div>` : "";
+  const req = m.clip_request ? `<span class="chip" title="suggested clip">🎬 ${esc(m.clip_request.tags.join(", "))} · ${esc(m.clip_request.aspect)} · ${m.clip_request.seconds}s${m.clip_request.caption ? ` · “${esc(m.clip_request.caption)}”` : ""}</span>` : "";
+  const draft = m.draft != null ? `
+      <textarea data-id="${m.id}" aria-label="Draft reply">${esc(m.draft)}</textarea>
+      ${d.rules_note ? `<div class="note">⚠︎ ${esc(d.rules_note)}</div>` : ""}
+      ${d.why ? `<div class="why">${esc(d.why)}</div>` : ""}` : m.status === "drafting" ? `<div class="why">Drafting a reply…</div>` : "";
+  const decided = m.status === "posted" || m.status === "skipped";
+  return `<article class="card ${fresh ? "new" : ""}" data-id="${m.id}">
+    <div class="meta">
+      ${m.score != null ? `<span class="chip score">${m.score}/10</span>` : ""}
+      <span class="chip">${esc(m.source)}</span><span>${esc(m.community || "")}</span>
+      <span>${m.author ? "by " + esc(m.author) : ""}</span><span>· ${ago(m.created_at)}</span>
+      ${decided ? `<span class="chip">${esc(m.status)}</span>` : ""}
+    </div>
+    ${m.context ? `<div class="why">${esc(m.context)}</div>` : ""}
+    ${m.title ? `<div class="title">${esc(m.title)}</div>` : ""}
+    ${m.text ? `<div class="text">${esc(m.text)}</div><button class="more" data-act="more">more</button>` : ""}
+    ${m.score_reason ? `<div class="why">${esc(m.score_reason)}${m.angle ? " — " + esc(m.angle) : ""}</div>` : ""}
+    ${m.error ? `<div class="err">${esc(m.error)}</div>` : ""}
+    ${draft}
+    <div class="meta">${req}</div>
+    ${clip}
+    <div class="actions">
+      ${m.draft != null ? `<button class="btn primary" data-act="copyopen">Copy &amp; open</button><button class="btn" data-act="copy">Copy</button>` : `<a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener">Open</a>`}
+      ${m.clip_request && !["queued", "making", "ready"].includes(m.clip_status) ? `<button class="btn" data-act="clip">Make clip</button>` : ""}
+      ${m.draft != null ? `<button class="btn" data-act="cliptags">Clip tags…</button>` : ""}
+      ${decided ? `<button class="btn" data-act="reopen">Reopen</button>` : `<button class="btn" data-act="posted">Posted</button><button class="btn" data-act="skipped">Skip</button>`}
+      ${m.status !== "drafting" ? `<button class="btn" data-act="redraft">${m.draft != null ? "Redraft" : "Draft a reply"}</button>` : ""}
+    </div>
+  </article>`;
+}
+
+function render() {
+  renderTabs();
+  $("#list").innerHTML = items.length ? items.map(card).join("") : `<div class="empty">Nothing here yet.</div>`;
+  const src = state.sources.filter((s) => s.profile === profile);
+  $("#sources").innerHTML = (state.scoring_error ? `<div class="err">Scoring is paused: ${esc(state.scoring_error)}${/authentication/i.test(state.scoring_error) ? " (run <code>ant auth login</code> on the Mac mini)" : ""}</div>` : "") + src.map((s) => `${esc(s.source)}: checked ${s.last_run ? ago(s.last_run) : "never"}${s.last_error ? ` <span class="err">— ${esc(s.last_error.slice(0, 200))}</span>` : ""}`).join("<br>");
+  if (view === "inbox") { items.forEach((m) => m.status === "ready" && seen.add(m.id)); store.set("seen", [...seen].slice(-2000)); }
+}
+
+async function load(quiet) {
+  state = await api("/api/state");
+  if (!state.profiles.some((p) => p.slug === profile)) profile = state.profiles[0]?.slug;
+  $("#profile").innerHTML = state.profiles.map((p) => `<option value="${p.slug}" ${p.slug === profile ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  if (!profile) { $("#list").innerHTML = `<div class="empty">No profiles yet: add one to earshot.toml.</div>`; return; }
+  const before = new Set(items.map((m) => m.id));
+  const fresh = await api(`/api/matches?profile=${profile}&view=${view}`);
+  // keep what you are typing: skip a refresh while a draft box has focus
+  if (quiet && document.activeElement?.tagName === "TEXTAREA") return;
+  items = fresh;
+  notifyNew(quiet ? items.filter((m) => !before.has(m.id)) : []);
+  render();
+}
+
+function notifyNew(newItems) {
+  const p = state.profiles.find((x) => x.slug === profile);
+  if (!("Notification" in window) || Notification.permission !== "granted" || !store.get("notify", false)) return;
+  for (const m of newItems) if (m.status === "ready" && !seen.has(m.id) && (m.score || 0) >= (p?.notify || 8)) {
+    const n = new Notification(`earshot · ${m.score}/10 on ${m.community || m.source}`, { body: (m.title || m.text || "").slice(0, 140), tag: m.id });
+    n.onclick = () => { window.focus(); n.close(); };
+  }
+}
+
+async function act(id, action, text) {
+  const m = await api(`/api/matches/${profile}/${id}`, { action, text });
+  const i = items.findIndex((x) => x.id === id);
+  if (["posted", "skipped", "reopen"].includes(action)) items.splice(i, 1); else if (i >= 0) items[i] = m;
+  render();
+  return m;
+}
+
+$("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (!b) return; view = b.dataset.view; store.set("view", view); items = []; load(); });
+$("#profile").addEventListener("change", (e) => { profile = e.target.value; store.set("profile", profile); items = []; load(); });
+$("#add").addEventListener("click", () => { const f = $("#manual"); f.hidden = !f.hidden; if (!f.hidden) f.url.focus(); });
+$("#manual-cancel").addEventListener("click", () => { $("#manual").hidden = true; });
+$("#manual").addEventListener("submit", async (e) => {
+  e.preventDefault(); const f = e.target;
+  try {
+    await api(`/api/profiles/${profile}/manual`, { url: f.url.value, title: f.title.value || null, text: f.text.value });
+    f.reset(); f.hidden = true; view = "inbox"; store.set("view", view); toast("Drafting a reply…"); load();
+  } catch (err) { toast(err.message); }
+});
+$("#poll").addEventListener("click", async () => { await api("/api/poll", {}); toast("Checking the sources…"); setTimeout(() => load(true), 8000); });
+$("#notif").addEventListener("click", async () => {
+  if (!("Notification" in window)) return toast("This browser has no notifications");
+  const on = !store.get("notify", false);
+  if (on && (await Notification.requestPermission()) !== "granted") return toast("Notifications are blocked");
+  store.set("notify", on); $("#notif").textContent = on ? "Notifications on" : "Notifications"; toast(on ? "You'll be told about strong matches" : "Notifications off");
+});
+$("#notif").textContent = store.get("notify", false) ? "Notifications on" : "Notifications";
+
+$("#list").addEventListener("change", (e) => { if (e.target.tagName === "TEXTAREA") act(e.target.dataset.id, "draft", e.target.value).then(() => toast("Draft saved")); });
+$("#list").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const el = b.closest(".card"), id = el.dataset.id, m = items.find((x) => x.id === id), a = b.dataset.act;
+  const text = el.querySelector("textarea")?.value;
+  try {
+    if (a === "more") { el.querySelector(".text").classList.toggle("open"); b.textContent = b.textContent === "more" ? "less" : "more"; return; }
+    if (a === "copy" || a === "copyopen") {
+      await navigator.clipboard.writeText(text ?? "");
+      if (text !== m.draft) await act(id, "draft", text);
+      toast("Reply copied");
+      if (a === "copyopen") window.open(m.url, "_blank", "noopener");
+      return;
+    }
+    if (a === "posted") { await act(id, "posted", text); return toast("Marked posted: it becomes a voice example"); }
+    if (a === "cliptags") {
+      const tags = await api(`/api/profiles/${profile}/tags`), r = m.clip_request;
+      const cur = r ? `${r.tags.join(",")} | ${r.aspect} | ${r.seconds} | ${r.caption}` : "| 9:16 | 10 | ";
+      const v = prompt(`tags | aspect | seconds | caption\nTags: ${tags.join(", ")}`, cur); if (v == null) return;
+      await act(id, "cliptags", v); return toast("Clip request set");
+    }
+    b.disabled = true;
+    await act(id, a, text);
+    if (a === "clip") toast("Making the clip; it can take a few minutes");
+    if (a === "redraft") toast("Drafting…");
+  } catch (err) { toast(err.message); b.disabled = false; }
+});
+
+load();
+setInterval(() => load(true).catch(() => {}), 30000);
+</script>
+</body>
+</html>

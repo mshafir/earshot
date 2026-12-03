@@ -1,0 +1,20 @@
+# Copy to earshot.toml (which git ignores) and point it at your product profiles.
+
+[server]
+host = "127.0.0.1"   # keep it local; reach it from your phone with `tailscale serve`
+port = 8770
+data_dir = "data"
+desktop_notifications = true
+
+[scoring]
+model = "claude-haiku-5-5"
+
+[claude]
+command = "claude"
+draft_tools = "Read,Glob,Grep"                      # the draft run reads untrusted threads: keep it read-only
+clip_tools = "Bash,Read,Write,Edit,Glob,Grep"        # the clip run never sees thread text
+draft_timeout = 600
+clip_timeout = 1800
+
+[[profiles]]
+path = "profiles/example.toml"

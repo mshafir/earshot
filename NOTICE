@@ -1,0 +1,7 @@
+earshot includes code adapted from Harken (https://github.com/VladUZH/harken),
+used under the MIT License:
+
+  MIT License
+  Copyright (c) 2026 Harken contributors
+
+The adapted files are under src/earshot/sources/ and say so in their headers.
