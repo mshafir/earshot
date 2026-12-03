@@ -169,3 +169,25 @@ def test_demo_seeds(tmp_path, profile):
     ready = store.list(profile.slug, ["ready"])
     assert len(ready) == 3 and all(m["draft"] for m in ready)
     assert store.list(profile.slug, ["low"])[0]["draft"] is None
+
+
+def test_reddit_comments_with_context():
+    from earshot.sources.reddit_comments import RedditCommentsSource
+    now = datetime.now(timezone.utc).timestamp()
+
+    def handler(req: httpx.Request):
+        if req.url.path.endswith("/comments/ids"):
+            return httpx.Response(200, json={"data": [{"id": "p1", "body": "anything like ring fit for iphone?"}]})
+        sub = req.url.params["subreddit"]
+        rows = [{"id": "c1", "body": "Ring Fit is great but I sold my Switch", "created_utc": now, "author": "a",
+                 "subreddit": sub, "permalink": f"/r/{sub}/comments/x/_/c1/", "link_title": "Games that get you moving?",
+                 "parent_id": "t1_p1"},
+                {"id": "c2", "body": "[removed]", "created_utc": now, "subreddit": sub, "parent_id": "t3_x"},
+                {"id": "c3", "body": "no phrase here", "created_utc": now, "subreddit": sub, "parent_id": "t3_x"}]
+        return httpx.Response(200, json={"data": rows})
+
+    src = RedditCommentsSource(subreddits=["NintendoSwitch"])
+    src.spacing, src.backoff = 0, ()
+    [m] = src.fetch('"ring fit"', client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert m.source == "reddit" and m.url == "https://www.reddit.com/r/NintendoSwitch/comments/x/_/c1/"
+    assert "Games that get you moving?" in m.context and "anything like ring fit" in m.context

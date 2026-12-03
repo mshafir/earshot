@@ -36,6 +36,12 @@ sitewide = true
 subreddits = ["productivity", "GetStudying"]
 every_minutes = 15
 
+[sources.reddit_comments]   # comments mentioning a phrase, in these subreddits
+enabled = false
+every_minutes = 180
+subreddits = ["productivity"]
+queries = ['"pomodoro"', '"focus timer"']
+
 [sources.bluesky]
 enabled = true
 every_minutes = 15

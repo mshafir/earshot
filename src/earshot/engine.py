@@ -85,6 +85,7 @@ class Engine:
             except Exception as e:
                 errors.append(f"listing: {e}")
                 log.warning("%s %s listing failed: %s", profile.slug, name, e)
+        errors += getattr(src, "errors", [])
         self.store.ran(profile.slug, name, "; ".join(errors)[:1000] or None)
         if new:
             log.info("%s %s: %d new", profile.slug, name, new)
